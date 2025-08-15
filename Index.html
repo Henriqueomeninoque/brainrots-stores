@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brainrot Store - PIX</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: Arial, sans-serif; background:#121212; color:#fff; }
+header { background:#1c1c1c; padding:20px; text-align:center; }
+header h1 { color:#ff3c00; font-size:2rem; }
+nav { display:flex; justify-content:space-around; background:#222; flex-wrap:wrap; }
+nav a { color:#fff; text-decoration:none; padding:15px; flex:1 0 25%; text-align:center; }
+nav a:hover { background:#ff3c00; border-radius:5px; }
+.products { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:15px; padding:20px; }
+.product { background:#1f1f1f; border-radius:10px; overflow:hidden; text-align:center; padding-bottom:10px; }
+.product img { width:100%; border-bottom:1px solid #333; }
+.product h3 { margin:10px 0 5px; font-size:1.1rem; }
+.product p { margin-bottom:10px; color:#ffb366; }
+.buy-btn { background:#ff3c00; color:#fff; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; transition:.3s; }
+.buy-btn:hover { background:#e23600; }
+#cart { position:fixed; top:20px; right:20px; background:#222; padding:15px; border-radius:10px; width:250px; max-height:400px; overflow:auto; }
+#cart h3 { margin-bottom:10px; color:#ff3c00; text-align:center; }
+.cart-item { display:flex; justify-content:space-between; margin-bottom:8px; }
+.cart-item button { background:#ff3c00; border:none; border-radius:3px; cursor:pointer; color:#fff; }
+.cart-total { margin-top:10px; font-weight:bold; text-align:right; color:#ffb366; }
+#checkout-btn { background:#ff3c00; width:100%; border:none; border-radius:5px; padding:8px; cursor:pointer; margin-top:10px; }
+#pix-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; }
+#pix-modal-content { background:#1c1c1c; padding:20px; border-radius:10px; text-align:center; max-width:300px; }
+#pix-modal-content p { margin:10px 0; font-size:1rem; }
+#close-modal { background:#ff3c00; border:none; border-radius:5px; padding:8px 15px; cursor:pointer; margin-top:10px; }
+#copy-btn { background:#ffb366; border:none; border-radius:5px; padding:8px 15px; cursor:pointer; margin-top:5px; color:#000; }
+@media(max-width:600px){ nav a{ flex:1 0 50%; } #cart { width:200px; } }
+</style>
+</head>
+<body>
+
+<header><h1>Brainrot Store</h1></header>
+<nav>
+    <a href="#">Home</a>
+    <a href="#">Grow A Garden</a>
+    <a href="#">Brainrots</a>
+    <a href="#">Help</a>
+</nav>
+
+<div class="products" id="products"></div>
+
+<div id="cart">
+    <h3>Carrinho</h3>
+    <div id="cart-items"></div>
+    <div class="cart-total">Total: R$ <span id="total">0</span></div>
+    <button id="checkout-btn" onclick="checkout()">Finalizar Compra</button>
+</div>
+
+<div id="pix-modal">
+    <div id="pix-modal-content">
+        <h3>Pagar via PIX</h3>
+        <p>Chave PIX: <b id="pix-key">12992096961</b></p>
+        <p>Valor: R$ <span id="pix-amount">0</span></p>
+        <button id="copy-btn" onclick="copyPix()">Copiar PIX</button>
+        <br>
+        <button id="close-modal" onclick="closeModal()">Fechar</button>
+    </div>
+</div>
+
+<script>
+const products = [
+    {id:1,name:"Brainrot 1",price:12,img:"https://via.placeholder.com/200"},
+    {id:2,name:"Brainrot 2",price:14,img:"https://via.placeholder.com/200"},
+    {id:3,name:"Brainrot 3",price:16,img:"https://via.placeholder.com/200"},
+    {id:4,name:"Brainrot 4",price:18,img:"https://via.placeholder.com/200"},
+    {id:5,name:"Brainrot 5",price:20,img:"https://via.placeholder.com/200"},
+    {id:6,name:"Brainrot 6",price:22,img:"https://via.placeholder.com/200"},
+    {id:7,name:"Brainrot 7",price:24,img:"https://via.placeholder.com/200"},
+    {id:8,name:"Brainrot 8",price:26,img:"https://via.placeholder.com/200"},
+    {id:9,name:"Brainrot 9",price:28,img:"https://via.placeholder.com/200"},
+    {id:10,name:"Brainrot 10",price:30,img:"https://via.placeholder.com/200"},
+    {id:11,name:"Brainrot 11",price:32,img:"https://via.placeholder.com/200"},
+    {id:12,name:"Brainrot 12",price:34,img:"https://via.placeholder.com/200"},
+];
+
+const productsDiv = document.getElementById('products');
+products.forEach(p=>{
+    const div = document.createElement('div');
+    div.className="product";
+    div.innerHTML=`<img src="${p.img}" alt="${p.name}"><h3>${p.name}</h3><p>R$ ${p.price},00</p><button class="buy-btn" onclick="addToCart(${p.id})">Comprar</button>`;
+    productsDiv.appendChild(div);
+});
+
+let cart = [];
+function addToCart(id){
+    const product = products.find(p=>p.id===id);
+    const exist = cart.find(p=>p.id===id);
+    if(exist){ exist.qty+=1; } else { cart.push({...product, qty:1}); }
+    renderCart();
+}
+function removeFromCart(id){
+    cart = cart.filter(p=>p.id!==id);
+    renderCart();
+}
+function renderCart(){
+    const cartItems = document.getElementById('cart-items');
+    cartItems.innerHTML='';
+    let total=0;
+    cart.forEach(p=>{
+        total += p.price*p.qty;
+        const div = document.createElement('div');
+        div.className="cart-item";
+        div.innerHTML=`${p.name} x${p.qty} <button onclick="removeFromCart(${p.id})">X</button>`;
+        cartItems.appendChild(div);
+    });
+    document.getElementById('total').innerText=total;
+}
+
+function checkout(){
+    const total = cart.reduce((sum,p)=>sum+p.price*p.qty,0);
+    document.getElementById('pix-amount').innerText=total;
+    document.getElementById('pix-modal').style.display='flex';
+}
+function closeModal(){ document.getElementById('pix-modal').style.display='none'; }
+function copyPix(){
+    const key = document.getElementById('pix-key').innerText;
+    navigator.clipboard.writeText(key);
+    alert("Chave PIX copiada!");
+}
+</script>
+
+</body>
+</html>
